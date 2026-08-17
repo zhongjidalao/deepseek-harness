@@ -462,7 +462,7 @@
 
 .modelRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 6px;
 }
@@ -497,6 +497,16 @@
 .iconButtonDanger:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover-danger);
   color: var(--dsw-alias-state-error-primary);
+}
+
+/* The image-input toggle keeps its pressed state visible: the glyph takes the
+   business blue with a subtle fill, matching the workspace folder's selected
+   spelling. The hover spell pins the same fill and color so the generic hover
+   tint does not dim the pressed state. */
+.iconButtonActive,
+.iconButtonActive:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .modelAdvanced {

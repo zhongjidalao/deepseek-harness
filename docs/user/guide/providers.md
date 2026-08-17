@@ -32,7 +32,7 @@ Under **Model catalog**, choose **Fetch available models** to query the base URL
 
 A model you enter by hand is treated as text-only until it says otherwise, because nothing can ask an endpoint which modalities it accepts. Attaching an image to such a model is refused before it is sent, naming the model.
 
-A vision model on a custom provider therefore needs one line. The form has no field for it; add `input` to the model in `$DSH_HOME/settings.yaml`:
+A vision model on a custom provider therefore needs that declaration. In the model catalog, click the image-input button beside a model's display name to toggle it; the button writes the model's `input`, which you can also set directly in `$DSH_HOME/settings.yaml`:
 
 ```yaml
 llm-pi-ai:

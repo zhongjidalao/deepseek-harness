@@ -213,6 +213,43 @@ describe('model list editing', () => {
     })
   })
 
+  it('toggles image input on a model, storing the modality list explicitly', async () => {
+    const { mutate } = await mountSection({
+      providers: { openai: { baseURL: 'https://proxy.example/v1', models: [{ id: 'vision' }] } },
+    })
+    openEditor('openai')
+
+    const toggle = screen.getByRole('button', { name: `${en.modelImageInput} 1` })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByText(en.apply))
+    await waitFor(() => { expect(mutate).toHaveBeenCalled() })
+    expect(firstMutate(mutate).ops[0]?.value).toEqual([{ id: 'vision', input: ['text', 'image'] }])
+  })
+
+  it('narrows a model that declared images back to text', async () => {
+    const { mutate } = await mountSection({
+      providers: {
+        openai: { baseURL: 'https://proxy.example/v1', models: [{ id: 'vision', input: ['text', 'image'] }] },
+      },
+    })
+    openEditor('openai')
+
+    // A profile that already declares images reads the toggle as on.
+    const toggle = screen.getByRole('button', { name: `${en.modelImageInput} 1` })
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.click(screen.getByText(en.apply))
+    await waitFor(() => { expect(mutate).toHaveBeenCalled() })
+    // Turning it off stores text explicitly: an absent `input` would fall back
+    // to the catalog and hand the images back.
+    expect(firstMutate(mutate).ops[0]?.value).toEqual([{ id: 'vision', input: ['text'] }])
+  })
+
   it('names a duplicate model id in the edit flow too', async () => {
     const { mutate } = await mountSection({
       providers: { openai: { baseURL: 'https://proxy.example/v1', models: [{ id: 'dup' }] } },

@@ -44,6 +44,16 @@ function numberOf(model: ModelDraft, key: string): number | undefined {
   return typeof value === 'number' ? value : undefined
 }
 
+/**
+ * Whether one row's `input` declares image input. Absent (or a non-array) means
+ * "no answer here", which the adapter reads as text-only for a hand-entered
+ * model — the same as an explicit `[text]`.
+ */
+function imageEnabled(model: ModelDraft): boolean {
+  const input = model['input']
+  return Array.isArray(input) && input.includes('image')
+}
+
 /** What an interrogation needs, taken from the live form. */
 export interface ProbeTarget {
   /** Settings namespace whose adapter family answers. */
@@ -107,6 +117,20 @@ function IconTrash(): ReactNode {
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
       <path
         d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9a1 1 0 001 .9h4.6a1 1 0 001-.9L12 4M6.5 6.8v4.4M9.5 6.8v4.4"
+        stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** Image-input glyph: a framed picture marking a model that takes images. */
+function IconImage(): ReactNode {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.3" />
+      <circle cx="5.5" cy="6.25" r="1.2" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M2.6 12.4l3.4-3.4 2.1 2.1 2.2-2.2 3 3"
         stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"
       />
     </svg>
@@ -210,7 +234,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
     })
   }
 
-  const patch = (index: number, next: Record<string, string | number | undefined>): void => {
+  const patch = (index: number, next: Record<string, unknown>): void => {
     onChange(models.map((model, at) => {
       if (at !== index) return model
       // Rebuilt rather than spread over: an emptied optional field has to leave
@@ -225,6 +249,13 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
         Object.entries({ ...model, ...next }).filter(([key]) => !cleared.has(key)),
       )
     }))
+  }
+
+  // Toggling states the modalities explicitly rather than unsetting them: an
+  // absent `input` keeps whatever the catalog records, so turning the button
+  // off must still narrow a catalog model down to text, not hand it back.
+  const toggleImage = (model: ModelDraft, index: number): void => {
+    patch(index, { input: imageEnabled(model) ? ['text'] : ['text', 'image'] })
   }
 
   const fetchModels = async (): Promise<void> => {
@@ -352,6 +383,17 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
               disabled={disabled}
               onChange={(event) => { patch(index, { name: event.target.value === '' ? undefined : event.target.value }) }}
             />
+            <button
+              type="button"
+              className={`${styles['iconButton']}${imageEnabled(model) ? ` ${styles['iconButtonActive']}` : ''}`}
+              aria-label={`${t('modelImageInput')} ${index + 1}`}
+              aria-pressed={imageEnabled(model)}
+              title={t('modelImageInput')}
+              disabled={disabled}
+              onClick={() => { toggleImage(model, index) }}
+            >
+              <IconImage />
+            </button>
             <button
               type="button"
               className={styles['iconButton']}
